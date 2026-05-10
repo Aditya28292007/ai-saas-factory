@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  # The Next.js Frontend Application
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - POCKETBASE_URL=http://pocketbase:8090
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    networks:
+      - saas-network
+    depends_on:
+      - pocketbase
+
+  # The Shared PocketBase Backend
+  pocketbase:
+    image: ghcr.io/muchobien/pocketbase:latest
+    restart: unless-stopped
+    command:
+      - --encryptionEnv=PB_ENCRYPTION_KEY
+    environment:
+      PB_ENCRYPTION_KEY: ${PB_ENCRYPTION_KEY:-random_secret_key_for_development_only}
+    ports:
+      - "8090:8090"
+    volumes:
+      - pb_data:/pb_data
+      - pb_public:/pb_public
+    networks:
+      - saas-network
+
+volumes:
+  pb_data:
+  pb_public:
+
+networks:
+  saas-network:
+    driver: bridge
